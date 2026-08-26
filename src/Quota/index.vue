@@ -1,11 +1,15 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 
 // NOTE: Vue 3 的模板编译器会把模板里的 `window`/`document`/`globalThis` 当作 setup 绑定，
 // 编译成 `_ctx.window`/`_ctx.document`/`_ctx.globalThis`。但组件上下文里没有这些属性，
 // 渲染时会得到 undefined，进一步访问 .quota 之类就抛 "Cannot read properties of undefined"。
 // 所以这里把 preload 暴露的 `window.quota` 绑定到本地 setup 变量，让编译器正确处理。
 const quotaApi = (window as any).quota
+
+// App.vue provide 的路由切换。Quota 点「设置」用 mmxSetRoute('settings')。
+const setRoute = inject<(r: 'quota' | 'settings') => void>('mmxSetRoute')
+function goSettings () { setRoute && setRoute('settings') }
 
 const loading = ref(false)
 const error = ref('')
@@ -18,6 +22,22 @@ const showRaw = ref(false)
 const hasApiKey = ref(false)
 const viewStyle = ref<'bar' | 'gauge'>('bar')
 let timer: number | undefined
+
+// ---- 自适应窗口尺寸 ----
+// uTools 的 utools 对象没有 getWindowSize()（已查证），直接用 window.innerWidth/Height。
+const winW = ref(0)
+const winH = ref(0)
+function readSize () {
+  winW.value = window.innerWidth || 0
+  winH.value = window.innerHeight || 0
+}
+const compact = computed(() => winH.value > 0 && winH.value < 600)
+// 仪表盘 SVG 尺寸：默认窗口 ~750px 时，约 40vw，clamp 110–200px。
+const gaugeSize = computed(() => {
+  if (!winW.value) return 180
+  return Math.max(110, Math.min(200, Math.round(winW.value * 0.40)))
+})
+const bigNumFs = computed(() => compact.value ? 24 : 32)
 
 async function refresh () {
   if (!hasApiKey.value) { error.value = '请先在 MiniMax 设置里填写 API Key'; return }
@@ -80,15 +100,27 @@ function gaugeHtml (pct: number, label: string, size: number) {
   return quotaApi.gaugeSVG(pct, { size, label, percentLabel: '% 剩余' })
 }
 
+// 统一 strokeWidth：与 share/quota-client 的默认分支一致，避免主/次画风不一致。
 function gaugeMiniHtml (pct: number, size: number) {
-  return quotaApi.gaugeSVG(pct, { size, strokeWidth: 5 })
+  return quotaApi.gaugeSVG(pct, { size, strokeWidth: Math.max(8, Math.round(size * 0.06)) })
 }
 
 function formatReset (ms: number) {
   return quotaApi.formatResetTime(ms)
 }
 
+// 「其它模型」奇数时让末卡片占满整行，避免单卡片矮一截。
+function gridItemStyle (idx: number, total: number) {
+  return (total % 2 === 1 && idx === total - 1)
+    ? { gridColumn: 'span 2 / span 2' }
+    : {}
+}
+
 onMounted(async () => {
+  readSize()
+  window.addEventListener('resize', readSize)
+  window.addEventListener('mmx:refresh', refresh)
+
   const cfg = window.mmx.getConfig()
   hasApiKey.value = !!cfg.apiKey
   viewStyle.value = (cfg.viewStyle === 'gauge' ? 'gauge' : 'bar')
@@ -105,15 +137,20 @@ onMounted(async () => {
   setupAutoRefresh()
 })
 
-onBeforeUnmount(() => { if (timer) clearInterval(timer) })
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+  window.removeEventListener('resize', readSize)
+  window.removeEventListener('mmx:refresh', refresh)
+})
 </script>
 
 <template>
   <div class="quota">
-    <header class="bar">
+    <header class="bar" :class="{ compact }">
       <h1>MiniMax Token 余量</h1>
       <div class="bar-right">
         <span class="meta">{{ source ? '来源: ' + (source === 'rest' ? 'REST API' : 'mmx CLI') : '' }} · {{ fetchedLabel }}</span>
+        <button class="ghost" @click="goSettings">设置</button>
         <button @click="refresh" :disabled="loading">{{ loading ? '刷新中...' : '刷新' }}</button>
       </div>
     </header>
@@ -143,7 +180,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <div class="col">
             <div class="dim">5 小时窗口</div>
             <div class="big-num">
-              <span class="remain">{{ generalModel.window.remainingPercent }}<small>%</small></span>
+              <span class="remain" :style="{ fontSize: bigNumFs + 'px' }">{{ generalModel.window.remainingPercent }}<small>%</small></span>
               <span class="unit">剩余</span>
             </div>
             <div class="track"><div class="fill" :style="{ width: generalModel.window.remainingPercent + '%' }"></div></div>
@@ -152,7 +189,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <div class="col">
             <div class="dim">本周</div>
             <div class="big-num">
-              <span class="remain">{{ generalModel.weekly.remainingPercent }}<small>%</small></span>
+              <span class="remain" :style="{ fontSize: bigNumFs + 'px' }">{{ generalModel.weekly.remainingPercent }}<small>%</small></span>
               <span class="unit">剩余</span>
             </div>
             <div class="track"><div class="fill" :style="{ width: generalModel.weekly.remainingPercent + '%' }"></div></div>
@@ -166,11 +203,11 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         <!-- GAUGE MODE -->
         <div v-else class="row gauge-row">
           <div class="col">
-            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.window.remainingPercent, '5h 剩余', 220)"></div>
+            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.window.remainingPercent, '5h 剩余', gaugeSize)"></div>
             <div class="legend center">已用 {{ generalModel.window.usedPercent }}% · {{ formatReset(generalModel.window.remainsMs) }}</div>
           </div>
           <div class="col">
-            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.weekly.remainingPercent, '周剩余', 220)"></div>
+            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.weekly.remainingPercent, '周剩余', gaugeSize)"></div>
             <div class="legend center">
               已用 {{ generalModel.weekly.usedPercent }}% · {{ formatReset(generalModel.weekly.remainsMs) }}
               <span v-if="generalModel.weekly.boostPermille" class="boost">  ·  +{{ generalModel.weekly.boostPermille / 1000 }}%</span>
@@ -180,8 +217,17 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       </section>
 
       <h3 v-if="otherModels.length" class="section-title">其它模型</h3>
-      <div v-if="otherModels.length" class="grid">
-        <section v-for="m in otherModels" :key="m.modelName" class="card small">
+      <div
+        v-if="otherModels.length"
+        class="grid"
+        :style="{ '--cols': Math.min(otherModels.length, 2) }"
+      >
+        <section
+          v-for="(m, idx) in otherModels"
+          :key="m.modelName"
+          class="card small"
+          :style="gridItemStyle(idx, otherModels.length)"
+        >
           <div class="card-head">
             <h2>{{ m.modelLabel }}</h2>
             <span :class="statusBadgeClass(m.window.status)">{{ m.window.statusLabel }}</span>
@@ -191,13 +237,13 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <div v-if="!isGauge" class="mini-row">
             <div class="mini-col">
               <div class="dim">5h</div>
-              <div class="track mini"><div class="fill" :style="{ width: m.window.remainingPercent + '%' }"></div></div>
+              <div class="track"><div class="fill" :style="{ width: m.window.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.window.remainingPercent }}% 剩余</div>
               <div class="mini-reset">{{ formatReset(m.window.remainsMs) }}</div>
             </div>
             <div class="mini-col">
               <div class="dim">周</div>
-              <div class="track mini"><div class="fill" :style="{ width: m.weekly.remainingPercent + '%' }"></div></div>
+              <div class="track"><div class="fill" :style="{ width: m.weekly.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.weekly.remainingPercent }}% 剩余</div>
               <div class="mini-reset">{{ formatReset(m.weekly.remainsMs) }}</div>
             </div>
@@ -206,12 +252,12 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <!-- mini gauge -->
           <div v-else class="mini-gauge-row">
             <div class="mini-gauge-col">
-              <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.window.remainingPercent, 100)"></div>
+              <div class="gauge-wrap" v-html="gaugeMiniHtml(m.window.remainingPercent, gaugeSize)"></div>
               <div class="mini-label">5h</div>
               <div class="mini-reset">{{ formatReset(m.window.remainsMs) }}</div>
             </div>
             <div class="mini-gauge-col">
-              <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.weekly.remainingPercent, 100)"></div>
+              <div class="gauge-wrap" v-html="gaugeMiniHtml(m.weekly.remainingPercent, gaugeSize)"></div>
               <div class="mini-label">周</div>
               <div class="mini-reset">{{ formatReset(m.weekly.remainsMs) }}</div>
             </div>
@@ -225,7 +271,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       <section class="card primary">
         <div class="card-head"><h2>套餐额度</h2></div>
         <div class="big-num">
-          <span class="remain">{{ parsed.remaining }}</span>
+          <span class="remain" :style="{ fontSize: bigNumFs + 'px' }">{{ parsed.remaining }}</span>
           <span class="divider">/</span>
           <span class="total">{{ parsed.total }}</span>
         </div>
@@ -244,42 +290,61 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 </template>
 
 <style scoped>
-.quota { padding: 16px 20px 24px; max-width: 760px; margin: 0 auto; }
-.bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
-.bar h1 { font-size: 18px; font-weight: 600; margin: 0; }
-.bar-right { display: flex; align-items: center; gap: 12px; }
+.quota {
+  padding: clamp(8px, 2vh, 16px) clamp(12px, 2vw, 20px) clamp(12px, 3vh, 24px);
+  max-width: 760px;
+  margin: 0 auto;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(8px, 1.5vh, 18px); gap: 12px; }
+.bar h1 { font-size: clamp(15px, 1.6vw, 18px); font-weight: 600; margin: 0; }
+.bar.compact h1 { font-size: 15px; }
+.bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .meta { font-size: 12px; opacity: 0.7; }
-.empty { padding: 32px 20px; text-align: center; opacity: 0.7; }
-.error { padding: 16px; background: rgba(255, 80, 80, 0.12); border-radius: 6px; }
+.empty { padding: clamp(16px, 4vh, 32px) 20px; text-align: center; opacity: 0.7; }
+.error { padding: clamp(10px, 1.6vh, 16px); background: rgba(255, 80, 80, 0.12); border-radius: 6px; }
 .error button.link { background: none; color: inherit; text-decoration: underline; padding: 4px 0; }
-.card { padding: 16px; border-radius: 10px; background: rgba(127,127,127,0.08); margin-bottom: 12px; }
-.card.primary { padding: 18px; }
-.card.small { padding: 12px; }
-.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
-.card-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
-.section-title { font-size: 13px; opacity: 0.7; margin: 16px 0 8px; font-weight: 500; }
+.card {
+  padding: clamp(10px, 1.5vh, 16px);
+  border-radius: 10px;
+  background: rgba(127,127,127,0.08);
+  margin-bottom: clamp(8px, 1.5vh, 12px);
+}
+.card.primary { padding: clamp(12px, 1.6vh, 18px); }
+.card.small { padding: clamp(8px, 1.2vh, 12px); }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(8px, 1.2vh, 12px); gap: 8px; }
+.card-head h2 { margin: 0; font-size: clamp(13px, 1.2vw, 14px); font-weight: 600; }
+.section-title { font-size: 13px; opacity: 0.7; margin: clamp(10px, 1.6vh, 16px) 0 clamp(6px, 1vh, 8px); font-weight: 500; }
 .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(127,127,127,0.2); white-space: nowrap; }
 .badge.ok { background: rgba(60, 200, 120, 0.25); }
 .badge.idle { background: rgba(127,127,127,0.15); opacity: 0.7; }
 
-.row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.row { display: grid; grid-template-columns: 1fr; gap: clamp(8px, 1.5vh, 16px); }
 @media (min-width: 560px) { .row { grid-template-columns: 1fr 1fr; } }
 .col { min-width: 0; }
 .dim { font-size: 12px; opacity: 0.6; margin-bottom: 4px; }
-.big-num { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-.remain { font-size: 32px; font-weight: 600; line-height: 1; }
-.remain small { font-size: 18px; opacity: 0.6; margin-left: 1px; }
+.big-num { display: flex; align-items: baseline; gap: 8px; margin-bottom: clamp(6px, 1vh, 10px); }
+/* .remain 的 font-size 走 :style 动态控制；这里只保留基础样式 */
+.remain { font-weight: 600; line-height: 1; }
+.remain small { font-size: 0.6em; opacity: 0.6; margin-left: 1px; }
 .unit { opacity: 0.6; font-size: 13px; }
 .divider, .total { opacity: 0.5; font-size: 18px; }
-.track { height: 6px; background: rgba(127,127,127,0.18); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
-.track.mini { height: 4px; margin-bottom: 4px; }
+/* 所有 .track 高度统一为 6px，去掉主/次高度差异 */
+.track { height: 6px; background: rgba(127,127,127,0.18); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
 .fill { height: 100%; background: rgb(88, 164, 246); transition: width .4s; }
-.legend { font-size: 12px; opacity: 0.8; }
+.legend { font-size: 11px; opacity: 0.8; }
 .legend.center { text-align: center; }
 .legend .boost { color: rgb(255, 175, 80); }
 
-.grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
-@media (min-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+/* 所有 gauge-wrap 同样 max-width；不再区分主/次尺寸 */
+.gauge-wrap { width: 100%; max-width: 200px; margin: 0 auto; }
+.gauge-wrap :deep(.gauge) { display: block; color: rgb(88, 164, 246); }
+.gauge-wrap :deep(text) { fill: currentColor; }
+
+/* 其它模型 grid：宽度由 --cols 控制 */
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(var(--cols, 2), 1fr); }
+@media (max-width: 559px) {
+  .grid { grid-template-columns: 1fr; }
+}
 
 .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mini-col .dim { margin-bottom: 2px; }
@@ -288,19 +353,26 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 
 /* Gauge mode */
 .gauge-row { align-items: end; }
-.gauge-wrap { width: 100%; max-width: 260px; margin: 0 auto; }
-.gauge-wrap :deep(.gauge) { display: block; color: rgb(88, 164, 246); }
-.gauge-wrap.mini { max-width: 130px; }
-.gauge-wrap.mini :deep(text) { fill: currentColor; }
 
 .mini-gauge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mini-gauge-col { text-align: center; }
 .mini-label { font-size: 11px; opacity: 0.65; margin-top: -4px; }
 
-.note { margin-top: 12px; padding: 8px 12px; font-size: 12px; opacity: 0.75; background: rgba(127,127,127,0.06); border-radius: 6px; }
-.raw-block { margin-top: 16px; font-size: 12px; }
+.note { margin-top: 8px; padding: 6px 10px; font-size: 12px; opacity: 0.75; background: rgba(127,127,127,0.06); border-radius: 6px; }
+.raw-block { margin-top: clamp(10px, 1.6vh, 16px); font-size: 12px; }
 .raw-block summary { cursor: pointer; opacity: 0.6; }
-.raw-block pre { background: rgba(127,127,127,0.08); padding: 12px; border-radius: 6px; overflow: auto; max-height: 320px; }
+.raw-block pre { background: rgba(127,127,127,0.08); padding: 10px; border-radius: 6px; overflow: auto; max-height: 200px; font-size: 11px; }
+
+button.ghost {
+  background: rgba(127,127,127,0.18);
+  color: inherit;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  border: none;
+  line-height: 1.6;
+}
+button.ghost:hover { background: rgba(127,127,127,0.28); }
 
 @media (prefers-color-scheme: dark) {
   .card { background: rgba(255,255,255,0.04); }

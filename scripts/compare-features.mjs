@@ -103,7 +103,7 @@ const features = [
   {
     name: '打开设置入口',
     ext: '✓ ⚙ 按钮',
-    ut: '✓ minimax 设置 cmd'
+    ut: '✓ Quota 顶部「设置」按钮（in-app 子路由）'
   },
   {
     name: '关于数据源说明',

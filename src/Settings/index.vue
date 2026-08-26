@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { inject, onMounted, ref } from 'vue'
+
+// App.vue provide 的路由切换。点「← 返回面板」时调用 mmxSetRoute('quota')。
+const setRoute = inject<(r: 'quota' | 'settings') => void>('mmxSetRoute')
+function goBack () { setRoute && setRoute('quota') }
 
 const apiKey = ref('')
 const showKey = ref(false)
@@ -73,7 +77,10 @@ onMounted(load)
 
 <template>
   <div class="settings">
-    <h1>MiniMax 设置</h1>
+    <header class="settings-bar">
+      <h1>MiniMax 设置</h1>
+      <button class="ghost" @click="goBack">← 返回面板</button>
+    </header>
 
     <label class="field">
       <span class="label">API Key</span>
@@ -150,8 +157,19 @@ onMounted(load)
 </template>
 
 <style scoped>
-.settings { padding: 16px 20px 24px; max-width: 640px; margin: 0 auto; }
-h1 { font-size: 18px; font-weight: 600; margin: 0 0 18px; }
+.settings { padding: clamp(8px, 2vh, 16px) clamp(12px, 2vw, 20px) clamp(12px, 3vh, 24px); max-width: 640px; margin: 0 auto; }
+.settings-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(10px, 1.6vh, 18px); gap: 12px; }
+.settings-bar h1 { margin: 0; font-size: 18px; font-weight: 600; }
+button.ghost {
+  background: rgba(127,127,127,0.18);
+  color: inherit;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  border: none;
+  line-height: 1.6;
+}
+button.ghost:hover { background: rgba(127,127,127,0.28); }
 .field { display: block; margin-bottom: 16px; }
 .label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
 .field input[type=text],

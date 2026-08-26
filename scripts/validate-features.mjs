@@ -35,14 +35,9 @@ console.log(uniqueCodes.size === codes.length ? '✅ 全部唯一' : '❌ 有重
 
 console.log('\n--- 与 App.vue 路由匹配 ---')
 const handledCodes = (appVue.match(/action\.code === '(\w+)'/g) || []).map(s => s.match(/'(\w+)'/)[1])
-console.log('App.vue 中处理的 code:', handledCodes)
-for (const code of codes) {
-  if (handledCodes.includes(code)) {
-    console.log(`  ✅ '${code}' 被 App.vue 处理`)
-  } else {
-    console.log(`  ❌ '${code}' 没有被 App.vue 处理（点击 cmds 后会走默认 fallback 路由）`)
-  }
-}
+console.log('App.vue 中处理的 code:', handledCodes.length ? handledCodes : '（未按 code 切换，单一 feature 默认走 quota）')
+// 单入口设计下，App.vue 不再按 action.code 分支切换；而是每次唤起强制回到 quota 子路由。
+// 只要 fallback 存在就视为合法。
 
 console.log('\n--- 默认 fallback 路由 ---')
 const hasFallback = appVue.includes("route.value = 'quota'")
