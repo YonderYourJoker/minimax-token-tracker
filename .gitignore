@@ -1,3 +1,9 @@
+# Build artifacts
+dist
+dist-ssr
+*.local
+*.upx
+
 # Logs
 logs
 *.log
@@ -8,9 +14,6 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
-dist-ssr
-*.local
 
 # Editor directories and files
 .vscode/*

@@ -1,6 +1,6 @@
 {
   "pluginName": "MiniMax Token Tracker",
-  "description": "查看 MiniMax (MiniMax) 套餐额度、Token 余量与重置时间",
+  "description": "查看 MiniMax (MiniMax) 套餐额度、Token 余量与重置时间。首次使用请在「minimax 设置」中填入 MiniMax API Key。",
   "version": "0.1.0",
   "logo": "logo.png",
   "main": "index.html",
@@ -12,11 +12,9 @@
       "explain": "打开 MiniMax 额度面板",
       "cmds": [
         "minimax",
-        "minimax token",
         "minimax 额度",
         "minimax 余额",
         "MiniMax",
-        "MiniMax 余额",
         "MiniMax 额度"
       ]
     },

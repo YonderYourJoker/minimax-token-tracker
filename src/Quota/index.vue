@@ -1,6 +1,12 @@
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+// NOTE: Vue 3 的模板编译器会把模板里的 `window`/`document`/`globalThis` 当作 setup 绑定，
+// 编译成 `_ctx.window`/`_ctx.document`/`_ctx.globalThis`。但组件上下文里没有这些属性，
+// 渲染时会得到 undefined，进一步访问 .quota 之类就抛 "Cannot read properties of undefined"。
+// 所以这里把 preload 暴露的 `window.quota` 绑定到本地 setup 变量，让编译器正确处理。
+const quotaApi = (window as any).quota
+
 const loading = ref(false)
 const error = ref('')
 const raw = ref<any>(null)
@@ -24,7 +30,7 @@ async function refresh () {
     note.value = r.note || ''
     if (r.ok) {
       raw.value = r.data ?? r.stdout ?? null
-      parsed.value = window.quota.parseQuota(raw.value)
+      parsed.value = quotaApi.parseQuota(raw.value)
       if (!parsed.value.ok) error.value = parsed.value.error
     } else {
       error.value = r.error || '请求失败'
@@ -71,11 +77,15 @@ function statusBadgeClass (status: number) {
 const isGauge = computed(() => viewStyle.value === 'gauge')
 
 function gaugeHtml (pct: number, label: string, size: number) {
-  return window.quota.gaugeSVG(pct, { size, label, percentLabel: '% 剩余' })
+  return quotaApi.gaugeSVG(pct, { size, label, percentLabel: '% 剩余' })
 }
 
 function gaugeMiniHtml (pct: number, size: number) {
-  return window.quota.gaugeSVG(pct, { size, strokeWidth: 5 })
+  return quotaApi.gaugeSVG(pct, { size, strokeWidth: 5 })
+}
+
+function formatReset (ms: number) {
+  return quotaApi.formatResetTime(ms)
 }
 
 onMounted(async () => {
@@ -89,7 +99,7 @@ onMounted(async () => {
     source.value = last.source || ''
     note.value = last.note || ''
     raw.value = last.data ?? last.stdout ?? null
-    parsed.value = window.quota.parseQuota(raw.value)
+    parsed.value = quotaApi.parseQuota(raw.value)
   }
   await refresh()
   setupAutoRefresh()
@@ -137,7 +147,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
               <span class="unit">剩余</span>
             </div>
             <div class="track"><div class="fill" :style="{ width: generalModel.window.remainingPercent + '%' }"></div></div>
-            <div class="legend">已用 {{ generalModel.window.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.window.remainsMs) }}</div>
+            <div class="legend">已用 {{ generalModel.window.usedPercent }}% · {{ formatReset(generalModel.window.remainsMs) }}</div>
           </div>
           <div class="col">
             <div class="dim">本周</div>
@@ -147,7 +157,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
             </div>
             <div class="track"><div class="fill" :style="{ width: generalModel.weekly.remainingPercent + '%' }"></div></div>
             <div class="legend">
-              已用 {{ generalModel.weekly.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.weekly.remainsMs) }}
+              已用 {{ generalModel.weekly.usedPercent }}% · {{ formatReset(generalModel.weekly.remainsMs) }}
               <span v-if="generalModel.weekly.boostPermille" class="boost">  ·  本周奖励 +{{ generalModel.weekly.boostPermille / 1000 }}%</span>
             </div>
           </div>
@@ -157,12 +167,12 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         <div v-else class="row gauge-row">
           <div class="col">
             <div class="gauge-wrap" v-html="gaugeHtml(generalModel.window.remainingPercent, '5h 剩余', 220)"></div>
-            <div class="legend center">已用 {{ generalModel.window.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.window.remainsMs) }}</div>
+            <div class="legend center">已用 {{ generalModel.window.usedPercent }}% · {{ formatReset(generalModel.window.remainsMs) }}</div>
           </div>
           <div class="col">
             <div class="gauge-wrap" v-html="gaugeHtml(generalModel.weekly.remainingPercent, '周剩余', 220)"></div>
             <div class="legend center">
-              已用 {{ generalModel.weekly.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.weekly.remainsMs) }}
+              已用 {{ generalModel.weekly.usedPercent }}% · {{ formatReset(generalModel.weekly.remainsMs) }}
               <span v-if="generalModel.weekly.boostPermille" class="boost">  ·  +{{ generalModel.weekly.boostPermille / 1000 }}%</span>
             </div>
           </div>
@@ -183,13 +193,13 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
               <div class="dim">5h</div>
               <div class="track mini"><div class="fill" :style="{ width: m.window.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.window.remainingPercent }}% 剩余</div>
-              <div class="mini-reset">{{ window.quota.formatResetTime(m.window.remainsMs) }}</div>
+              <div class="mini-reset">{{ formatReset(m.window.remainsMs) }}</div>
             </div>
             <div class="mini-col">
               <div class="dim">周</div>
               <div class="track mini"><div class="fill" :style="{ width: m.weekly.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.weekly.remainingPercent }}% 剩余</div>
-              <div class="mini-reset">{{ window.quota.formatResetTime(m.weekly.remainsMs) }}</div>
+              <div class="mini-reset">{{ formatReset(m.weekly.remainsMs) }}</div>
             </div>
           </div>
 
@@ -198,12 +208,12 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
             <div class="mini-gauge-col">
               <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.window.remainingPercent, 100)"></div>
               <div class="mini-label">5h</div>
-              <div class="mini-reset">{{ window.quota.formatResetTime(m.window.remainsMs) }}</div>
+              <div class="mini-reset">{{ formatReset(m.window.remainsMs) }}</div>
             </div>
             <div class="mini-gauge-col">
               <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.weekly.remainingPercent, 100)"></div>
               <div class="mini-label">周</div>
-              <div class="mini-reset">{{ window.quota.formatResetTime(m.weekly.remainsMs) }}</div>
+              <div class="mini-reset">{{ formatReset(m.weekly.remainsMs) }}</div>
             </div>
           </div>
         </section>

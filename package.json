@@ -1,15 +1,25 @@
 {
+  "name": "minimax-token-tracker",
+  "version": "0.1.0",
+  "description": "uTools 插件：查看 MiniMax (MiniMax) 套餐额度、Token 余量与重置时间",
+  "author": "YaoYinjin",
+  "license": "MIT",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "pack": "node scripts/pack-upx.mjs",
+    "pack:build": "npm run build && npm run pack"
   },
   "dependencies": {
     "vue": "^3.5.13"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
+    "archiver": "^7.0.1",
     "utools-api-types": "^7.5.1",
-    "vite": "^6.0.11"
+    "vite": "^6.0.11",
+    "webpack-dev-server": "^6.0.0"
   }
 }

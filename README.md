@@ -81,11 +81,19 @@ dist/
 
 ### 打包成 .upx
 
-1. 打开 uTools「开发者工具」插件（搜索「uTools 开发者工具」）。
-2. 点击「打包上传」/「新建插件」。
-3. 选择打包目录 = **`dist/`**（不是 `public/`）。
-4. 插件清单 (`plugin.json`) 应当被自动识别。
-5. 生成 `.upx` 文件后双击安装，或拖入 uTools 主窗口。
+```bash
+npm run pack:build   # = npm run build && npm run pack
+# 或已经构建过 dist/ 时：
+npm run pack
+```
+
+脚本读取顶层 `package.json` 的 `name`/`version`，将 `dist/` 压缩成 `<name>-<version>.upx`
+（默认 `minimax-token-tracker-0.1.0.upx`），输出在项目根目录。
+
+### 安装
+
+双击 `.upx` 文件，或拖入 uTools 主窗口即可安装。
+首次打开插件会要求配置 API Key（设置页或输入 `minimax 设置`）。
 
 ### 使用
 
