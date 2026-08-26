@@ -5,6 +5,7 @@ const apiKey = ref('')
 const showKey = ref(false)
 const region = ref('cn')
 const intervalMinutes = ref(5)
+const viewStyle = ref<'bar' | 'gauge'>('bar')
 const saved = ref(false)
 const testing = ref(false)
 const testResult = ref<{ ok: boolean; msg: string } | null>(null)
@@ -16,13 +17,15 @@ function load () {
   apiKey.value = cfg.apiKey
   region.value = cfg.region
   intervalMinutes.value = cfg.intervalMinutes
+  viewStyle.value = (cfg.viewStyle === 'gauge' ? 'gauge' : 'bar')
 }
 
 function save () {
   window.mmx.setConfig({
     apiKey: apiKey.value.trim(),
     region: region.value,
-    intervalMinutes: Math.max(1, Math.min(120, Number(intervalMinutes.value) || 5))
+    intervalMinutes: Math.max(1, Math.min(120, Number(intervalMinutes.value) || 5)),
+    viewStyle: viewStyle.value
   })
   saved.value = true
   setTimeout(() => { saved.value = false }, 1800)
@@ -101,6 +104,32 @@ onMounted(load)
       <span class="hint">在面板打开期间每 N 分钟拉一次新数据。最小 1 分钟。</span>
     </label>
 
+    <div class="field">
+      <span class="label">进度展示</span>
+      <div class="view-toggles">
+        <label class="view-opt" :class="{ active: viewStyle === 'bar' }">
+          <input type="radio" v-model="viewStyle" value="bar" />
+          <span class="view-icon view-icon-bar">
+            <span class="bar-track"><span class="bar-fill" style="width:60%"></span></span>
+          </span>
+          <span class="view-name">条形</span>
+          <span class="view-desc">水平进度条</span>
+        </label>
+        <label class="view-opt" :class="{ active: viewStyle === 'gauge' }">
+          <input type="radio" v-model="viewStyle" value="gauge" />
+          <span class="view-icon view-icon-gauge">
+            <svg viewBox="0 0 60 40" width="34" height="24">
+              <path d="M 8 36 A 22 22 0 0 1 52 36" stroke="rgba(127,127,127,0.3)" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path d="M 8 36 A 22 22 0 0 1 52 36" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="41.5 69.1"/>
+            </svg>
+          </span>
+          <span class="view-name">仪表盘</span>
+          <span class="view-desc">半圆仪表</span>
+        </label>
+      </div>
+      <span class="hint">选择额度面板中 5h 窗口 / 周额度的可视化样式。</span>
+    </div>
+
     <div class="actions">
       <button @click="save">保存</button>
       <button class="secondary" @click="test" :disabled="testing">{{ testing ? '测试中...' : '保存并测试连接' }}</button>
@@ -145,6 +174,23 @@ h1 { font-size: 18px; font-weight: 600; margin: 0 0 18px; }
 .test-result.ok { background: rgba(60, 200, 120, 0.15); }
 .test-result.err { background: rgba(255, 80, 80, 0.15); }
 hr { border: none; border-top: 1px solid rgba(127,127,127,0.2); margin: 20px 0; }
+
+.view-toggles { display: flex; gap: 10px; margin-top: 4px; }
+.view-opt { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; border: 1px solid rgba(127,127,127,0.3); border-radius: 8px; cursor: pointer; transition: border-color .15s, background .15s; }
+.view-opt:hover { background: rgba(127,127,127,0.05); }
+.view-opt.active { border-color: rgb(88, 164, 246); background: rgba(88, 164, 246, 0.08); }
+.view-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.view-icon { display: inline-flex; align-items: center; justify-content: center; height: 28px; color: rgb(88, 164, 246); }
+.view-icon-bar { width: 60px; padding: 0 4px; }
+.view-icon-bar .bar-track { display: block; width: 100%; height: 6px; background: rgba(127,127,127,0.25); border-radius: 3px; overflow: hidden; }
+.view-icon-bar .bar-fill { display: block; height: 100%; background: currentColor; border-radius: 3px; }
+.view-icon-gauge svg { display: block; }
+.view-name { font-size: 13px; font-weight: 500; }
+.view-desc { font-size: 11px; opacity: 0.6; }
+
+@media (prefers-color-scheme: dark) {
+  .view-opt.active { border-color: rgb(120, 180, 255); background: rgba(120, 180, 255, 0.12); }
+}
 details summary { cursor: pointer; opacity: 0.7; font-size: 13px; }
 details p { font-size: 13px; opacity: 0.8; line-height: 1.6; }
 details code { background: rgba(127,127,127,0.15); padding: 1px 4px; border-radius: 3px; }

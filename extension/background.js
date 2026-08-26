@@ -15,14 +15,15 @@ try {
 }
 
 const ALARM_NAME = 'mmx-refresh'
-const DEFAULTS = { region: 'cn', intervalMinutes: 5 }
+const DEFAULTS = { region: 'cn', intervalMinutes: 5, viewStyle: 'bar' }
 
 async function readSettings () {
   return new Promise(resolve => {
-    chrome.storage.local.get(['apiKey', 'region', 'intervalMinutes'], v => resolve({
+    chrome.storage.local.get(['apiKey', 'region', 'intervalMinutes', 'viewStyle'], v => resolve({
       apiKey: v.apiKey || '',
       region: v.region || DEFAULTS.region,
-      intervalMinutes: Number(v.intervalMinutes) || DEFAULTS.intervalMinutes
+      intervalMinutes: Number(v.intervalMinutes) || DEFAULTS.intervalMinutes,
+      viewStyle: v.viewStyle || DEFAULTS.viewStyle
     }))
   })
 }
@@ -70,10 +71,11 @@ async function refresh () {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const cur = await chrome.storage.local.get(['region', 'intervalMinutes'])
+  const cur = await chrome.storage.local.get(['region', 'intervalMinutes', 'viewStyle'])
   const patch = {}
   if (!cur.region) patch.region = DEFAULTS.region
   if (!cur.intervalMinutes) patch.intervalMinutes = DEFAULTS.intervalMinutes
+  if (!cur.viewStyle) patch.viewStyle = DEFAULTS.viewStyle
   if (Object.keys(patch).length) await chrome.storage.local.set(patch)
   await setAlarm()
   refresh()

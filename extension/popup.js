@@ -15,7 +15,7 @@ function statusClass (s) {
   return 'badge'
 }
 
-function renderModelCard (m) {
+function renderModelCardBar (m) {
   const winReset = window.quota.formatResetTime(m.window.remainsMs)
   const wkReset  = window.quota.formatResetTime(m.weekly.remainsMs)
   const boost = m.weekly.boostPermille
@@ -43,7 +43,33 @@ function renderModelCard (m) {
       </section>`
 }
 
-function renderMiniCard (m) {
+function renderModelCardGauge (m) {
+  const winReset = window.quota.formatResetTime(m.window.remainsMs)
+  const wkReset  = window.quota.formatResetTime(m.weekly.remainsMs)
+  const boost = m.weekly.boostPermille
+    ? `<span class="boost">+${m.weekly.boostPermille / 1000}%</span>` : ''
+  const win = window.quota.gaugeSVG(m.window.remainingPercent, { size: 180, label: '5h 剩余' })
+  const wk  = window.quota.gaugeSVG(m.weekly.remainingPercent, { size: 180, label: '周剩余' })
+  return `
+    <section class="card primary">
+        <div class="card-head">
+          <h2>${escapeHtml(m.modelLabel)}</h2>
+          <span class="${statusClass(m.window.status)}">${escapeHtml(m.window.statusLabel)}</span>
+        </div>
+        <div class="row gauge-row">
+          <div class="col gauge-col">
+            <div class="gauge-wrap">${win}</div>
+            <div class="legend center">已用 ${m.window.usedPercent}% · ${escapeHtml(winReset)}</div>
+          </div>
+          <div class="col gauge-col">
+            <div class="gauge-wrap">${wk}</div>
+            <div class="legend center">已用 ${m.weekly.usedPercent}% · ${escapeHtml(wkReset)} ${boost}</div>
+          </div>
+        </div>
+      </section>`
+}
+
+function renderMiniCardBar (m) {
   const winReset = window.quota.formatResetTime(m.window.remainsMs)
   const wkReset  = window.quota.formatResetTime(m.weekly.remainsMs)
   return `
@@ -63,6 +89,32 @@ function renderMiniCard (m) {
           <div class="dim">周</div>
           <div class="track mini"><div class="fill" style="width:${m.weekly.remainingPercent}%"></div></div>
           <div class="mini-val">${m.weekly.remainingPercent}% 剩余</div>
+          <div class="mini-reset">${escapeHtml(wkReset)}</div>
+        </div>
+      </div>
+    </section>`
+}
+
+function renderMiniCardGauge (m) {
+  const winReset = window.quota.formatResetTime(m.window.remainsMs)
+  const wkReset  = window.quota.formatResetTime(m.weekly.remainsMs)
+  const win = window.quota.gaugeSVG(m.window.remainingPercent, { size: 88, strokeWidth: 5 })
+  const wk  = window.quota.gaugeSVG(m.weekly.remainingPercent, { size: 88, strokeWidth: 5 })
+  return `
+    <section class="card small">
+      <div class="card-head">
+        <h2>${escapeHtml(m.modelLabel)}</h2>
+        <span class="${statusClass(m.window.status)}">${escapeHtml(m.window.statusLabel)}</span>
+      </div>
+      <div class="mini-gauge-row">
+        <div class="mini-gauge-col">
+          <div class="gauge-wrap mini">${win}</div>
+          <div class="mini-label">5h</div>
+          <div class="mini-reset">${escapeHtml(winReset)}</div>
+        </div>
+        <div class="mini-gauge-col">
+          <div class="gauge-wrap mini">${wk}</div>
+          <div class="mini-label">周</div>
           <div class="mini-reset">${escapeHtml(wkReset)}</div>
         </div>
       </div>
@@ -94,13 +146,15 @@ function render (state) {
     return
   }
 
+  const isGauge = state.viewStyle === 'gauge'
+
   if (p.shape === 'model_remains' && p.models && p.models.length) {
     const general = p.models.find(m => m.modelName === 'general') || p.models[0]
     const others = p.models.filter(m => m !== general)
-    let html = renderModelCard(general)
+    let html = isGauge ? renderModelCardGauge(general) : renderModelCardBar(general)
     if (others.length) {
       html += `<div class="section-title">其它模型</div>`
-      for (const m of others) html += renderMiniCard(m)
+      for (const m of others) html += isGauge ? renderMiniCardGauge(m) : renderMiniCardBar(m)
     }
     main.innerHTML = html
   } else if (p.shape === 'flat') {
@@ -125,7 +179,7 @@ function refresh () {
   $('#refresh').disabled = true
   chrome.runtime.sendMessage({ type: 'refresh' }, () => {
     setTimeout(() => {
-      chrome.storage.local.get(['apiKey','lastQuota','lastError','lastFetchedAt','lastSource'], render)
+      chrome.storage.local.get(['apiKey','lastQuota','lastError','lastFetchedAt','lastSource','viewStyle'], render)
       $('#refresh').disabled = false
     }, 300)
   })
@@ -135,5 +189,5 @@ $('#refresh').addEventListener('click', refresh)
 $('#open-options').addEventListener('click', () => chrome.runtime.openOptionsPage())
 
 document.addEventListener('DOMContentLoaded', () => {
-  chrome.storage.local.get(['apiKey','lastQuota','lastError','lastFetchedAt','lastSource'], render)
+  chrome.storage.local.get(['apiKey','lastQuota','lastError','lastFetchedAt','lastSource','viewStyle'], render)
 })

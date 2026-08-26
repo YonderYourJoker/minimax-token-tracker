@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset=utf-8><title>预览</title>
+<style>
+  body { font-family: -apple-system, 'PingFang SC', sans-serif; background: #1f2024; color: #e8eaed; padding: 30px; margin: 0; }
+  h1 { color: #fff; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 900px; }
+  .panel { background: rgba(255,255,255,0.04); border-radius: 12px; padding: 18px; }
+  .panel h2 { margin: 0 0 16px; font-size: 16px; color: #88b4ff; }
+  .col { padding: 10px 0; }
+  .dim { font-size: 12px; opacity: 0.6; margin-bottom: 4px; }
+  .big { font-size: 28px; font-weight: 600; }
+  .big small { font-size: 16px; opacity: 0.6; margin-left: 1px; }
+  .legend { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+  .track { height: 8px; background: rgba(127,127,127,0.22); border-radius: 4px; overflow: hidden; margin: 10px 0; }
+  .fill { height: 100%; background: rgb(120, 180, 255); border-radius: 4px; }
+  .gauge-wrap { width: 220px; height: 170px; color: rgb(120, 180, 255); }
+  .gauge-wrap .gauge { display: block; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
+  .gauge-col { text-align: center; }
+</style></head><body>
+<h1>MiniMax Token Tracker — 两种展示样式</h1>
+<div class="pair">
+  <div class="panel"><h2>条形进度条（默认）</h2>
+    <div class="row">
+      <div class="col">
+        <div class="dim">5 小时窗口</div>
+        <div class="big">35<small>%</small></div>
+        <div class="track"><div class="fill" style="width:35%"></div></div>
+        <div class="legend">已用 65% · 重置于 2 小时 18 分钟</div>
+      </div>
+      <div class="col">
+        <div class="dim">本周</div>
+        <div class="big">87<small>%</small></div>
+        <div class="track"><div class="fill" style="width:87%"></div></div>
+        <div class="legend">已用 13% · 重置于 4 天 6 小时</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel"><h2>仪表盘</h2>
+    <div class="row">
+      <div class="col gauge-col">
+        <div class="gauge-wrap"><svg viewBox="0 0 220 170.00" xmlns="http://www.w3.org/2000/svg" class="gauge" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><path d="M 8.50 132.00 A 101.50 101.50 0 0 1 211.50 132.00" stroke="rgba(127, 127, 127, 0.22)" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M 8.50 132.00 A 101.50 101.50 0 0 1 211.50 132.00" stroke="rgb(88, 164, 246)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="111.6 318.9"/><text x="110" y="126" text-anchor="middle" font-size="48" font-weight="600" fill="currentColor">35<tspan font-size="22" dx="1" opacity="0.6">%</tspan></text><text x="110" y="161" text-anchor="middle" font-size="20" opacity="0.65">5h 剩余</text></svg></div>
+        <div class="legend">已用 65% · 重置于 2 小时 18 分钟</div>
+      </div>
+      <div class="col gauge-col">
+        <div class="gauge-wrap"><svg viewBox="0 0 220 170.00" xmlns="http://www.w3.org/2000/svg" class="gauge" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><path d="M 8.50 132.00 A 101.50 101.50 0 0 1 211.50 132.00" stroke="rgba(127, 127, 127, 0.22)" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M 8.50 132.00 A 101.50 101.50 0 0 1 211.50 132.00" stroke="rgb(88, 164, 246)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="277.4 318.9"/><text x="110" y="126" text-anchor="middle" font-size="48" font-weight="600" fill="currentColor">87<tspan font-size="22" dx="1" opacity="0.6">%</tspan></text><text x="110" y="161" text-anchor="middle" font-size="20" opacity="0.65">周剩余</text></svg></div>
+        <div class="legend">已用 13% · 重置于 4 天 6 小时</div>
+      </div>
+    </div>
+  </div>
+</div>
+<h2 style="margin-top: 30px;">其它模型（小尺寸仪表盘）</h2>
+<div class="pair">
+  <div class="panel"><h2>条形</h2>
+    <div class="row">
+      <div class="col">
+        <div class="dim">5h</div>
+        <div class="track"><div class="fill" style="width:100%"></div></div>
+        <div class="legend">100% 剩余</div>
+      </div>
+      <div class="col">
+        <div class="dim">周</div>
+        <div class="track"><div class="fill" style="width:100%"></div></div>
+        <div class="legend">100% 剩余</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel"><h2>仪表盘</h2>
+    <div class="row">
+      <div class="col gauge-col">
+        <div class="gauge-wrap" style="width:130px;height:110px;"><svg viewBox="0 0 130 83.00" xmlns="http://www.w3.org/2000/svg" class="gauge" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><path d="M 5.00 78.00 A 60.00 60.00 0 0 1 125.00 78.00" stroke="rgba(127, 127, 127, 0.22)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M 5.00 78.00 A 60.00 60.00 0 0 1 125.00 78.00" stroke="rgb(88, 164, 246)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="188.5 188.5"/><text x="65" y="72" text-anchor="middle" font-size="29" font-weight="600" fill="currentColor">100<tspan font-size="13" dx="1" opacity="0.6">%</tspan></text></svg></div>
+        <div class="legend" style="font-size:11px;">5h</div>
+      </div>
+      <div class="col gauge-col">
+        <div class="gauge-wrap" style="width:130px;height:110px;"><svg viewBox="0 0 130 83.00" xmlns="http://www.w3.org/2000/svg" class="gauge" preserveAspectRatio="xMidYMid meet" width="100%" height="100%"><path d="M 5.00 78.00 A 60.00 60.00 0 0 1 125.00 78.00" stroke="rgba(127, 127, 127, 0.22)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M 5.00 78.00 A 60.00 60.00 0 0 1 125.00 78.00" stroke="rgb(88, 164, 246)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="188.5 188.5"/><text x="65" y="72" text-anchor="middle" font-size="29" font-weight="600" fill="currentColor">100<tspan font-size="13" dx="1" opacity="0.6">%</tspan></text></svg></div>
+        <div class="legend" style="font-size:11px;">周</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

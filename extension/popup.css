@@ -71,6 +71,17 @@ main { padding: 12px 14px; }
 .mini-val { font-size: 11px; opacity: 0.85; margin-top: 2px; }
 .mini-reset { font-size: 10px; opacity: 0.6; }
 
+/* Gauge mode */
+.gauge-row { align-items: end; }
+.gauge-wrap { width: 100%; max-width: 170px; margin: 0 auto; color: var(--accent); }
+.gauge-wrap .gauge { display: block; }
+.gauge-wrap.mini { max-width: 100px; }
+.legend.center { text-align: center; }
+
+.mini-gauge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.mini-gauge-col { text-align: center; }
+.mini-label { font-size: 10px; opacity: 0.65; margin-top: -2px; }
+
 .err { padding: 14px; background: var(--err-bg); border-radius: 8px; }
 .err .msg { margin-bottom: 10px; word-break: break-word; }
 .err button {

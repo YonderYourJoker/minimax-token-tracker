@@ -8,6 +8,7 @@ const quota = require(path.join(__dirname, '..', 'shared', 'quota-client.js'))
 const KEY_API       = 'mmx.apiKey'
 const KEY_REGION    = 'mmx.region'
 const KEY_INTERVAL  = 'mmx.intervalMinutes'
+const KEY_VIEW      = 'mmx.viewStyle'
 const KEY_LAST      = 'mmx.lastResult'
 
 // ----- 原始示例工具（保留旧行为） -----
@@ -37,7 +38,8 @@ window.mmx = {
     return {
       apiKey: window.utools.dbStorage.getItem(KEY_API) || '',
       region: window.utools.dbStorage.getItem(KEY_REGION) || 'cn',
-      intervalMinutes: Number(window.utools.dbStorage.getItem(KEY_INTERVAL)) || 5
+      intervalMinutes: Number(window.utools.dbStorage.getItem(KEY_INTERVAL)) || 5,
+      viewStyle: window.utools.dbStorage.getItem(KEY_VIEW) || 'bar'
     }
   },
 
@@ -46,6 +48,9 @@ window.mmx = {
     if (cfg.apiKey !== undefined)        window.utools.dbStorage.setItem(KEY_API, cfg.apiKey)
     if (cfg.region !== undefined)        window.utools.dbStorage.setItem(KEY_REGION, cfg.region)
     if (cfg.intervalMinutes !== undefined) window.utools.dbStorage.setItem(KEY_INTERVAL, String(cfg.intervalMinutes))
+    if (cfg.viewStyle !== undefined && (cfg.viewStyle === 'bar' || cfg.viewStyle === 'gauge')) {
+      window.utools.dbStorage.setItem(KEY_VIEW, cfg.viewStyle)
+    }
   },
 
   /**

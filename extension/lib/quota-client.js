@@ -280,6 +280,56 @@
     return Math.round(n).toLocaleString('en-US')
   }
 
+  /**
+   * Return an SVG markup string rendering a semicircle gauge for `percent` (0-100).
+   * Used by both Vue (inserted via v-html) and the extension popup (innerHTML).
+   *
+   * opts: { size, strokeWidth, color, trackColor, label, percentLabel }
+   */
+  function gaugeSVG (percent, opts) {
+    opts = opts || {}
+    const size = opts.size || 200
+    const strokeWidth = opts.strokeWidth || Math.max(8, Math.round(size * 0.06))
+    const color = opts.color || 'rgb(88, 164, 246)'
+    const trackColor = opts.trackColor || 'rgba(127, 127, 127, 0.22)'
+    const label = opts.label || ''
+    const percentLabel = opts.percentLabel == null ? '%' : opts.percentLabel
+
+    const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)))
+    const cx = size / 2
+    const cy = size * 0.6
+    // Radius limited by both width (must fit horizontally) and height (arc must not exceed viewBox).
+    const padding = Math.max(4, strokeWidth / 2 + 2)
+    const rByW = cx - padding
+    const rByH = cy - padding
+    const r = Math.max(8, Math.min(rByW, rByH))
+    const startX = cx - r
+    const endX = cx + r
+    const arcLength = Math.PI * r
+    const filled = (pct / 100) * arcLength
+
+    const path = `M ${startX.toFixed(2)} ${cy.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${endX.toFixed(2)} ${cy.toFixed(2)}`
+
+    const numSize = Math.round(size * 0.22)
+    const unitSize = Math.round(size * 0.1)
+    const labelSize = Math.round(size * 0.09)
+    const textY = cy - 6
+    const labelY = cy + Math.round(size * 0.13)
+    const viewBoxH = label ? (labelY + Math.round(size * 0.04)) : (cy + Math.round(size * 0.04))
+
+    return [
+      `<svg viewBox="0 0 ${size} ${viewBoxH.toFixed(2)}" xmlns="http://www.w3.org/2000/svg" class="gauge" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">`,
+      `<path d="${path}" stroke="${trackColor}" stroke-width="${strokeWidth}" fill="none" stroke-linecap="round"/>`,
+      `<path d="${path}" stroke="${color}" stroke-width="${strokeWidth}" fill="none" stroke-linecap="round" `,
+      `stroke-dasharray="${filled.toFixed(1)} ${arcLength.toFixed(1)}"/>`,
+      `<text x="${cx}" y="${textY}" text-anchor="middle" font-size="${numSize}" font-weight="600" fill="currentColor">`,
+      `${pct}<tspan font-size="${unitSize}" dx="1" opacity="0.6">${percentLabel}</tspan>`,
+      `</text>`,
+      label ? `<text x="${cx}" y="${labelY}" text-anchor="middle" font-size="${labelSize}" opacity="0.65">${label}</text>` : '',
+      `</svg>`
+    ].join('')
+  }
+
   return {
     REGIONS,
     fetchQuota,
@@ -287,6 +337,7 @@
     formatResetTime,
     formatNumber,
     modelLabel,
-    statusLabel
+    statusLabel,
+    gaugeSVG
   }
 })

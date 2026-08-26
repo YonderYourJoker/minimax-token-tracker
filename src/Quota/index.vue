@@ -10,6 +10,7 @@ const note = ref('')
 const fetchedAt = ref<number>(0)
 const showRaw = ref(false)
 const hasApiKey = ref(false)
+const viewStyle = ref<'bar' | 'gauge'>('bar')
 let timer: number | undefined
 
 async function refresh () {
@@ -52,15 +53,11 @@ const fetchedLabel = computed(() => {
 })
 
 const models = computed(() => parsed.value && parsed.value.shape === 'model_remains'
-  ? parsed.value.models
-  : [])
+  ? parsed.value.models : [])
 
-// Highlight general; fall back to first.
 const generalModel = computed(() => models.value.find(m => m.modelName === 'general') || models.value[0])
-const otherModels = computed(() => {
-  if (!generalModel.value) return models.value
-  return models.value.filter(m => m !== generalModel.value)
-})
+const otherModels = computed(() => generalModel.value
+  ? models.value.filter(m => m !== generalModel.value) : models.value)
 
 const isModelRemains = computed(() => parsed.value && parsed.value.shape === 'model_remains')
 const isFlat = computed(() => parsed.value && parsed.value.shape === 'flat')
@@ -71,8 +68,21 @@ function statusBadgeClass (status: number) {
   return 'badge'
 }
 
+const isGauge = computed(() => viewStyle.value === 'gauge')
+
+function gaugeHtml (pct: number, label: string, size: number) {
+  return window.quota.gaugeSVG(pct, { size, label, percentLabel: '% 剩余' })
+}
+
+function gaugeMiniHtml (pct: number, size: number) {
+  return window.quota.gaugeSVG(pct, { size, strokeWidth: 5 })
+}
+
 onMounted(async () => {
-  hasApiKey.value = !!window.mmx.getConfig().apiKey
+  const cfg = window.mmx.getConfig()
+  hasApiKey.value = !!cfg.apiKey
+  viewStyle.value = (cfg.viewStyle === 'gauge' ? 'gauge' : 'bar')
+
   const last = window.mmx.getLastResult()
   if (last && last.ok) {
     fetchedAt.value = last.fetchedAt
@@ -107,8 +117,9 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       <button class="link" @click="refresh">重试</button>
     </div>
 
-    <!-- model_remains shape: highlight "general" then list others -->
+    <!-- model_remains shape -->
     <template v-else-if="isModelRemains && generalModel">
+      <!-- primary model: general -->
       <section class="card primary">
         <div class="card-head">
           <h2>{{ generalModel.modelLabel }}</h2>
@@ -117,33 +128,42 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           </span>
         </div>
 
-        <div class="row">
+        <!-- BAR MODE -->
+        <div v-if="!isGauge" class="row">
           <div class="col">
             <div class="dim">5 小时窗口</div>
             <div class="big-num">
               <span class="remain">{{ generalModel.window.remainingPercent }}<small>%</small></span>
               <span class="unit">剩余</span>
             </div>
-            <div class="track">
-              <div class="fill" :style="{ width: generalModel.window.remainingPercent + '%' }"></div>
-            </div>
-            <div class="legend">
-              已用 {{ generalModel.window.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.window.remainsMs) }}
-            </div>
+            <div class="track"><div class="fill" :style="{ width: generalModel.window.remainingPercent + '%' }"></div></div>
+            <div class="legend">已用 {{ generalModel.window.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.window.remainsMs) }}</div>
           </div>
-
           <div class="col">
             <div class="dim">本周</div>
             <div class="big-num">
               <span class="remain">{{ generalModel.weekly.remainingPercent }}<small>%</small></span>
               <span class="unit">剩余</span>
             </div>
-            <div class="track">
-              <div class="fill" :style="{ width: generalModel.weekly.remainingPercent + '%' }"></div>
-            </div>
+            <div class="track"><div class="fill" :style="{ width: generalModel.weekly.remainingPercent + '%' }"></div></div>
             <div class="legend">
               已用 {{ generalModel.weekly.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.weekly.remainsMs) }}
               <span v-if="generalModel.weekly.boostPermille" class="boost">  ·  本周奖励 +{{ generalModel.weekly.boostPermille / 1000 }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GAUGE MODE -->
+        <div v-else class="row gauge-row">
+          <div class="col">
+            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.window.remainingPercent, '5h 剩余', 220)"></div>
+            <div class="legend center">已用 {{ generalModel.window.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.window.remainsMs) }}</div>
+          </div>
+          <div class="col">
+            <div class="gauge-wrap" v-html="gaugeHtml(generalModel.weekly.remainingPercent, '周剩余', 220)"></div>
+            <div class="legend center">
+              已用 {{ generalModel.weekly.usedPercent }}% · {{ window.quota.formatResetTime(generalModel.weekly.remainsMs) }}
+              <span v-if="generalModel.weekly.boostPermille" class="boost">  ·  +{{ generalModel.weekly.boostPermille / 1000 }}%</span>
             </div>
           </div>
         </div>
@@ -156,21 +176,33 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
             <h2>{{ m.modelLabel }}</h2>
             <span :class="statusBadgeClass(m.window.status)">{{ m.window.statusLabel }}</span>
           </div>
-          <div class="mini-row">
+
+          <!-- mini bar -->
+          <div v-if="!isGauge" class="mini-row">
             <div class="mini-col">
               <div class="dim">5h</div>
-              <div class="track mini">
-                <div class="fill" :style="{ width: m.window.remainingPercent + '%' }"></div>
-              </div>
+              <div class="track mini"><div class="fill" :style="{ width: m.window.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.window.remainingPercent }}% 剩余</div>
               <div class="mini-reset">{{ window.quota.formatResetTime(m.window.remainsMs) }}</div>
             </div>
             <div class="mini-col">
               <div class="dim">周</div>
-              <div class="track mini">
-                <div class="fill" :style="{ width: m.weekly.remainingPercent + '%' }"></div>
-              </div>
+              <div class="track mini"><div class="fill" :style="{ width: m.weekly.remainingPercent + '%' }"></div></div>
               <div class="mini-val">{{ m.weekly.remainingPercent }}% 剩余</div>
+              <div class="mini-reset">{{ window.quota.formatResetTime(m.weekly.remainsMs) }}</div>
+            </div>
+          </div>
+
+          <!-- mini gauge -->
+          <div v-else class="mini-gauge-row">
+            <div class="mini-gauge-col">
+              <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.window.remainingPercent, 100)"></div>
+              <div class="mini-label">5h</div>
+              <div class="mini-reset">{{ window.quota.formatResetTime(m.window.remainsMs) }}</div>
+            </div>
+            <div class="mini-gauge-col">
+              <div class="gauge-wrap mini" v-html="gaugeMiniHtml(m.weekly.remainingPercent, 100)"></div>
+              <div class="mini-label">周</div>
               <div class="mini-reset">{{ window.quota.formatResetTime(m.weekly.remainsMs) }}</div>
             </div>
           </div>
@@ -178,7 +210,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       </div>
     </template>
 
-    <!-- Flat shape fallback (legacy endpoints) -->
+    <!-- Flat shape fallback -->
     <template v-else-if="isFlat">
       <section class="card primary">
         <div class="card-head"><h2>套餐额度</h2></div>
@@ -233,14 +265,27 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 .track.mini { height: 4px; margin-bottom: 4px; }
 .fill { height: 100%; background: rgb(88, 164, 246); transition: width .4s; }
 .legend { font-size: 12px; opacity: 0.8; }
+.legend.center { text-align: center; }
 .legend .boost { color: rgb(255, 175, 80); }
 
 .grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
 @media (min-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+
 .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mini-col .dim { margin-bottom: 2px; }
 .mini-val { font-size: 12px; opacity: 0.85; margin-top: 2px; }
 .mini-reset { font-size: 11px; opacity: 0.6; }
+
+/* Gauge mode */
+.gauge-row { align-items: end; }
+.gauge-wrap { width: 100%; max-width: 260px; margin: 0 auto; }
+.gauge-wrap :deep(.gauge) { display: block; color: rgb(88, 164, 246); }
+.gauge-wrap.mini { max-width: 130px; }
+.gauge-wrap.mini :deep(text) { fill: currentColor; }
+
+.mini-gauge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mini-gauge-col { text-align: center; }
+.mini-label { font-size: 11px; opacity: 0.65; margin-top: -4px; }
 
 .note { margin-top: 12px; padding: 8px 12px; font-size: 12px; opacity: 0.75; background: rgba(127,127,127,0.06); border-radius: 6px; }
 .raw-block { margin-top: 16px; font-size: 12px; }
@@ -252,5 +297,6 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
   .error { background: rgba(255, 80, 80, 0.2); }
   .fill { background: rgb(120, 180, 255); }
   .badge.ok { background: rgba(60, 200, 120, 0.3); }
+  .gauge-wrap :deep(.gauge) { color: rgb(120, 180, 255); }
 }
 </style>
