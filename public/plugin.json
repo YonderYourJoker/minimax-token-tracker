@@ -1,0 +1,33 @@
+{
+  "pluginName": "MiniMax Token Tracker",
+  "description": "查看 MiniMax (MiniMax) 套餐额度、Token 余量与重置时间",
+  "version": "0.1.0",
+  "logo": "logo.png",
+  "main": "index.html",
+  "preload": "preload/services.js",
+  "platform": ["win32", "darwin", "linux"],
+  "features": [
+    {
+      "code": "quota",
+      "explain": "打开 MiniMax 额度面板",
+      "cmds": [
+        "minimax",
+        "minimax token",
+        "minimax 额度",
+        "minimax 余额",
+        "MiniMax",
+        "MiniMax 余额",
+        "MiniMax 额度"
+      ]
+    },
+    {
+      "code": "settings",
+      "explain": "MiniMax Token Tracker 设置",
+      "cmds": [
+        "minimax 设置",
+        "minimax settings",
+        "MiniMax 设置"
+      ]
+    }
+  ]
+}

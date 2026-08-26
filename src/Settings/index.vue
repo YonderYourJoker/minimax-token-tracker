@@ -1,0 +1,155 @@
+<script lang="ts" setup>
+import { onMounted, ref } from 'vue'
+
+const apiKey = ref('')
+const showKey = ref(false)
+const region = ref('cn')
+const intervalMinutes = ref(5)
+const saved = ref(false)
+const testing = ref(false)
+const testResult = ref<{ ok: boolean; msg: string } | null>(null)
+
+const regions = window.quota.REGIONS
+
+function load () {
+  const cfg = window.mmx.getConfig()
+  apiKey.value = cfg.apiKey
+  region.value = cfg.region
+  intervalMinutes.value = cfg.intervalMinutes
+}
+
+function save () {
+  window.mmx.setConfig({
+    apiKey: apiKey.value.trim(),
+    region: region.value,
+    intervalMinutes: Math.max(1, Math.min(120, Number(intervalMinutes.value) || 5))
+  })
+  saved.value = true
+  setTimeout(() => { saved.value = false }, 1800)
+}
+
+async function test () {
+  // 先保存，再立刻拉一次
+  save()
+  testing.value = true
+  testResult.value = null
+  try {
+    const r = await window.mmx.fetchQuota()
+    if (r.ok) {
+      const parsed = window.quota.parseQuota(r.data ?? r.stdout)
+      if (parsed.ok) {
+        if (parsed.shape === 'model_remains' && parsed.models && parsed.models.length) {
+          const general = parsed.models.find(m => m.modelName === 'general') || parsed.models[0]
+          testResult.value = {
+            ok: true,
+            msg: '连接成功 · 共 ' + parsed.models.length + ' 个模型 · 通用 5h ' +
+                 general.window.remainingPercent + '% / 周 ' + general.weekly.remainingPercent + '%'
+          }
+        } else {
+          testResult.value = {
+            ok: true,
+            msg: '连接成功 · 已用 ' + (parsed.used ?? '—') + ' / ' + (parsed.total ?? '—') +
+                 ' (' + (parsed.percent ?? '—') + '%)'
+          }
+        }
+      } else {
+        testResult.value = { ok: false, msg: '解析失败: ' + parsed.error }
+      }
+    } else {
+      testResult.value = { ok: false, msg: r.error || '请求失败' }
+    }
+  } catch (e: any) {
+    testResult.value = { ok: false, msg: e?.message || String(e) }
+  } finally {
+    testing.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="settings">
+    <h1>MiniMax 设置</h1>
+
+    <label class="field">
+      <span class="label">API Key</span>
+      <div class="key-row">
+        <input
+          :type="showKey ? 'text' : 'password'"
+          v-model="apiKey"
+          placeholder="sk-xxxxxxxxxxxxxxxx"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="toggle" @click="showKey = !showKey">{{ showKey ? '隐藏' : '显示' }}</button>
+      </div>
+      <span class="hint">以 <code>sk-</code> 开头。<code>mmx auth login --api-key sk-xxx</code> 可注册到 mmx CLI；本插件直接在 REST 接口中使用。</span>
+    </label>
+
+    <label class="field">
+      <span class="label">接入区域</span>
+      <select v-model="region">
+        <option v-for="r in regions" :key="r.id" :value="r.id">{{ r.label }}</option>
+      </select>
+      <span class="hint">默认 China 站点 (www.minimaxi.com)。如需切换到海外账号请选 Global。</span>
+    </label>
+
+    <label class="field">
+      <span class="label">自动刷新间隔（分钟）</span>
+      <input type="number" min="1" max="120" v-model.number="intervalMinutes" />
+      <span class="hint">在面板打开期间每 N 分钟拉一次新数据。最小 1 分钟。</span>
+    </label>
+
+    <div class="actions">
+      <button @click="save">保存</button>
+      <button class="secondary" @click="test" :disabled="testing">{{ testing ? '测试中...' : '保存并测试连接' }}</button>
+      <span v-if="saved" class="saved">已保存</span>
+    </div>
+
+    <div v-if="testResult" :class="['test-result', testResult.ok ? 'ok' : 'err']">
+      {{ testResult.msg }}
+    </div>
+
+    <hr />
+
+    <details>
+      <summary>关于数据源</summary>
+      <p>插件优先调用官方 REST 接口 <code>GET /v1/token_plan/remains</code>。当 REST 失败时（代理/CORS/鉴权异常），会回退到本地 <code>mmx quota</code> 命令（需要在终端里 <code>npm i -g mmx-cli</code> 并完成登录）。CLI 输出是文本表格，不会解析。</p>
+    </details>
+  </div>
+</template>
+
+<style scoped>
+.settings { padding: 16px 20px 24px; max-width: 640px; margin: 0 auto; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 18px; }
+.field { display: block; margin-bottom: 16px; }
+.label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.field input[type=text],
+.field input[type=password],
+.field input[type=number],
+.field select {
+  width: 100%; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid rgba(127,127,127,0.3); background: transparent;
+  font-size: 14px; box-sizing: border-box;
+}
+.key-row { display: flex; gap: 6px; }
+.key-row input { flex: 1; }
+.toggle { padding: 6px 10px; font-size: 12px; opacity: 0.8; }
+.hint { display: block; font-size: 12px; opacity: 0.6; margin-top: 4px; }
+.hint code { background: rgba(127,127,127,0.15); padding: 1px 4px; border-radius: 3px; }
+.actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.secondary { background: rgba(127,127,127,0.15); color: inherit; }
+.saved { font-size: 12px; opacity: 0.7; }
+.test-result { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 13px; }
+.test-result.ok { background: rgba(60, 200, 120, 0.15); }
+.test-result.err { background: rgba(255, 80, 80, 0.15); }
+hr { border: none; border-top: 1px solid rgba(127,127,127,0.2); margin: 20px 0; }
+details summary { cursor: pointer; opacity: 0.7; font-size: 13px; }
+details p { font-size: 13px; opacity: 0.8; line-height: 1.6; }
+details code { background: rgba(127,127,127,0.15); padding: 1px 4px; border-radius: 3px; }
+
+@media (prefers-color-scheme: dark) {
+  .field input, .field select { border-color: rgba(255,255,255,0.2); }
+}
+</style>
