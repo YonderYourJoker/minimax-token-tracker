@@ -3,73 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <title>MiniMax Token Tracker 设置</title>
+    <link rel="stylesheet" href="lib/theme.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <div class="container">
       <h1>MiniMax Token Tracker 设置</h1>
-
-      <label class="field">
-        <span class="label">API Key</span>
-        <div class="key-row">
-          <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-xxxxxxxxxxxxxxxx" />
-          <button id="toggleKey" type="button">显示</button>
-        </div>
-        <span class="hint">以 <code>sk-</code> 开头。本扩展直接调用官方 REST 接口。</span>
-      </label>
-
-      <label class="field">
-        <span class="label">接入区域</span>
-        <select id="region"></select>
-        <span class="hint">默认 China 站点 (www.minimaxi.com)。</span>
-      </label>
-
-      <label class="field">
-        <span class="label">自动刷新间隔（分钟）</span>
-        <input id="interval" type="number" min="1" max="120" />
-        <span class="hint">后台每 N 分钟拉取一次。最小 1 分钟。</span>
-      </label>
-
-      <div class="field">
-        <span class="label">进度展示</span>
-        <div class="view-toggles">
-          <label class="view-opt">
-            <input type="radio" name="view" value="bar" />
-            <span class="view-icon view-icon-bar"><span class="bar-track"><span class="bar-fill"></span></span></span>
-            <span class="view-name">条形</span>
-          </label>
-          <label class="view-opt">
-            <input type="radio" name="view" value="gauge" />
-            <span class="view-icon view-icon-gauge">
-              <svg viewBox="0 0 60 40" width="34" height="24">
-                <path d="M 8 36 A 22 22 0 0 1 52 36" stroke="rgba(127,127,127,0.3)" stroke-width="5" fill="none" stroke-linecap="round"/>
-                <path d="M 8 36 A 22 22 0 0 1 52 36" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="41.5 69.1"/>
-              </svg>
-            </span>
-            <span class="view-name">仪表盘</span>
-          </label>
-        </div>
-        <span class="hint">切换 popup 中 5h / 周额度的展示样式。</span>
-      </div>
-
-      <div class="actions">
-        <button id="save" type="button">保存</button>
-        <button id="test" class="secondary" type="button">保存并测试</button>
-        <span id="saved" class="saved">已保存</span>
-      </div>
-
-      <div id="result" class="result"></div>
-
-      <hr />
-
-      <details>
-        <summary>关于数据源</summary>
-        <p>插件调用 <code>GET https://www.minimaxi.com/v1/token_plan/remains</code>，携带 <code>Authorization: Bearer &lt;API Key&gt;</code>。若需切换到 Global 账号，请选择对应区域。</p>
-        <p>浏览器扩展无法直接运行本地 CLI，因此只支持 REST 接口（无 mmx CLI 回退）。</p>
-      </details>
+      <!-- Form is rendered here by lib/settings-form.js -->
     </div>
 
     <script src="lib/quota-client.js"></script>
+    <script src="lib/settings-form.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

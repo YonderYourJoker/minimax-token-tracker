@@ -286,12 +286,28 @@
    *
    * opts: { size, strokeWidth, color, trackColor, label, percentLabel }
    */
+  /**
+   * Map a remaining-percent value to one of three states. Used by both sides to
+   * pick a meter color (CSS class on the container) and a textual badge.
+   *   < 20%  → critical
+   *   < 50%  → warning
+   *   >=50%  → good
+   *
+   * Returns { id, label, className } so callers don't have to hard-code strings.
+   */
+  function quotaState (remainingPercent) {
+    const p = Number(remainingPercent) || 0
+    if (p < 20) return { id: 'critical', label: '告急', className: 'is-critical' }
+    if (p < 50) return { id: 'warning',  label: '偏低', className: 'is-warning' }
+    return { id: 'good', label: '充足', className: 'is-good' }
+  }
+
   function gaugeSVG (percent, opts) {
     opts = opts || {}
     const size = opts.size || 200
     const strokeWidth = opts.strokeWidth || Math.max(8, Math.round(size * 0.06))
-    const color = opts.color || 'rgb(88, 164, 246)'
-    const trackColor = opts.trackColor || 'rgba(127, 127, 127, 0.22)'
+    const color = opts.color || 'var(--meter-fill, currentColor)'
+    const trackColor = opts.trackColor || 'var(--meter-track, var(--meter-track-fallback, rgba(127, 127, 127, 0.22)))'
     const label = opts.label || ''
     const percentLabel = opts.percentLabel == null ? '%' : opts.percentLabel
 
@@ -322,10 +338,10 @@
       `<path d="${path}" stroke="${trackColor}" stroke-width="${strokeWidth}" fill="none" stroke-linecap="round"/>`,
       `<path d="${path}" stroke="${color}" stroke-width="${strokeWidth}" fill="none" stroke-linecap="round" `,
       `stroke-dasharray="${filled.toFixed(1)} ${arcLength.toFixed(1)}"/>`,
-      `<text x="${cx}" y="${textY}" text-anchor="middle" font-size="${numSize}" font-weight="600" fill="currentColor">`,
+      `<text x="${cx}" y="${textY}" text-anchor="middle" font-size="${numSize}" font-weight="600" fill="var(--text-primary, currentColor)">`,
       `${pct}<tspan font-size="${unitSize}" dx="1" opacity="0.6">${percentLabel}</tspan>`,
       `</text>`,
-      label ? `<text x="${cx}" y="${labelY}" text-anchor="middle" font-size="${labelSize}" opacity="0.65">${label}</text>` : '',
+      label ? `<text x="${cx}" y="${labelY}" text-anchor="middle" font-size="${labelSize}" fill="var(--text-secondary, currentColor)" opacity="0.85">${label}</text>` : '',
       `</svg>`
     ].join('')
   }
@@ -338,6 +354,7 @@
     formatNumber,
     modelLabel,
     statusLabel,
-    gaugeSVG
+    gaugeSVG,
+    quotaState
   }
 })

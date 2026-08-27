@@ -3,14 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <title>MiniMax Token Tracker</title>
+    <link rel="stylesheet" href="lib/theme.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="bar">
-      <h1>MiniMax 余量</h1>
+      <button id="back" type="button" class="icon-btn" hidden title="返回额度面板">←</button>
+      <h1 id="title">MiniMax 余量</h1>
       <div class="bar-right">
-        <button id="refresh" title="刷新">↻</button>
-        <button id="open-options" title="设置">⚙</button>
+        <button id="refresh" type="button" class="icon-btn" title="刷新">↻</button>
+        <button id="open-settings" type="button" class="icon-btn" title="设置">⚙</button>
       </div>
     </header>
 
@@ -21,6 +23,7 @@
     <footer id="meta" class="meta"></footer>
 
     <script src="lib/quota-client.js"></script>
+    <script src="lib/settings-form.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

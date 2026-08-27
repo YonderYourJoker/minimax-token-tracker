@@ -8,7 +8,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "sync:ext": "node scripts/sync-extension.mjs",
+    "build": "npm run sync:ext && vite build",
     "pack": "node scripts/pack-upx.mjs",
     "pack:build": "npm run build && npm run pack"
   },
