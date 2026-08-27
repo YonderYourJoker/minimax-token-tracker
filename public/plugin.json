@@ -2,10 +2,14 @@
   "pluginName": "MiniMax Token Tracker",
   "description": "查看 MiniMax (MiniMax) 套餐额度、Token 余量与重置时间。首次使用请在面板内「设置」按钮里填入 MiniMax API Key。",
   "version": "0.1.0",
-  "logo": "logo.png",
+  "logo": "minimax-logo.png",
   "main": "index.html",
   "preload": "preload/services.js",
-  "platform": ["win32", "darwin", "linux"],
+  "platform": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
   "features": [
     {
       "code": "quota",
